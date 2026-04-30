@@ -11,8 +11,8 @@ function Hero() {
 
   return (
     <section id="hero" className="hero">
-      <h1>Le Petit Bistro</h1>
-      <p>Authentic French Cuisine in the Heart of the City</p>
+      <h1>Adhikari Hotel</h1>
+      <p>Authentic Neplease Cuisine in the Heart of the City</p>
       <button onClick={scrollToMenu}>View Menu</button>
     </section>
   );
