@@ -9,6 +9,7 @@ import {
   FiSun,
   FiDroplet
 } from 'react-icons/fi';
+import { submitToFormSubmit } from '../utils/formsubmit';
 
 function Menu() {
   const [activeCategory, setActiveCategory] = useState('all');
@@ -21,6 +22,7 @@ function Menu() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState('pickup');
   const [orderError, setOrderError] = useState('');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const deliveryCharge = deliveryMethod === 'home-delivery' ? 50 : 0;
   const itemTotal = selectedItem ? selectedItem.price * orderQuantity : 0;
   const finalTotal = itemTotal + deliveryCharge;
@@ -107,7 +109,7 @@ function Menu() {
       id: 8, 
       name: "Roti Sabji", 
       price: 150, 
-      priceText: "रु 350", 
+      priceText: "रु 150", 
       description: "comfort meal consisting of soft whole-wheat flatbread (Roti) paired with a flavorful vegetable dish (Sabji)", 
       category: "nepali", 
       spice: 0,
@@ -162,7 +164,12 @@ function Menu() {
     setShowModal(true);
   };
 
-  const handlePlaceOrder = () => {
+  const handlePhoneChange = (e) => {
+    const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setCustomerPhone(numericOnly);
+  };
+
+  const handlePlaceOrder = async () => {
     const trimmedName = customerName.trim();
     const phonePattern = /^\d{10}$/;
 
@@ -178,24 +185,40 @@ function Menu() {
 
     setOrderError('');
 
-    // Here you would normally send to backend
-    console.log('Order placed:', {
-      item: selectedItem.name,
-      quantity: orderQuantity,
-      itemTotal,
-      deliveryCharge,
-      total: finalTotal,
-      customerName: trimmedName,
-      customerPhone: customerPhone.trim(),
-      deliveryMethod,
-      timestamp: new Date().toISOString()
-    });
-    
-    setShowModal(false);
-    setOrderSuccessMessage("Thanks for your order! We will call you shortly to confirm the details.");
-    setOrderSuccess(true);
-    setTimeout(() => setOrderSuccess(false), 3000);
+    try {
+      setIsSubmittingOrder(true);
+
+      await submitToFormSubmit(
+        {
+          form_type: 'Menu Order',
+          customer_name: trimmedName,
+          customer_phone: customerPhone.trim(),
+          item_name: selectedItem.name,
+          quantity: orderQuantity,
+          price_per_plate: selectedItem.priceText,
+          items_total_npr: itemTotal,
+          delivery_method: deliveryMethod,
+          delivery_charge_npr: deliveryCharge,
+          grand_total_npr: finalTotal,
+          submitted_at: new Date().toLocaleString()
+        },
+        `New Order: ${selectedItem.name}`
+      );
+
+      setShowModal(false);
+      setOrderSuccessMessage('Thanks for your order! We will call you shortly to confirm the details.');
+      setOrderSuccess(true);
+      setTimeout(() => setOrderSuccess(false), 3000);
+    } catch (error) {
+      setOrderError('We could not send your order right now. Please try again.');
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
+
+  const isNameValid = customerName.trim().length > 0;
+  const isPhoneValid = /^\d{10}$/.test(customerPhone);
+  const canConfirmOrder = isNameValid && isPhoneValid;
 
   const filteredItems = activeCategory === 'all' 
     ? menuItems 
@@ -246,7 +269,7 @@ function Menu() {
               <p className="menu-item-desc">{item.description}</p>
               <div className="menu-item-footer">
                 <span className="menu-item-price">{item.priceText}</span>
-                <button className="order-btn" onClick={() => handleOrderClick(item)}>
+                <button className="order-btn" onClick={() => handleOrderClick(item)} aria-label={`Order ${item.name}`}>
                   <FiShoppingCart /> Order Now
                 </button>
               </div>
@@ -260,7 +283,7 @@ function Menu() {
       {showModal && selectedItem && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowModal(false)}>
+            <button className="modal-close" onClick={() => setShowModal(false)} aria-label="Close order popup">
               <FiX />
             </button>
             
@@ -277,6 +300,7 @@ function Menu() {
                 <button 
                   className="qty-btn"
                   onClick={() => setOrderQuantity(Math.max(1, orderQuantity - 1))}
+                  aria-label="Decrease quantity"
                 >
                   -
                 </button>
@@ -284,6 +308,7 @@ function Menu() {
                 <button 
                   className="qty-btn"
                   onClick={() => setOrderQuantity(orderQuantity + 1)}
+                  aria-label="Increase quantity"
                 >
                   +
                 </button>
@@ -316,6 +341,7 @@ function Menu() {
                   placeholder="Enter your full name"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
+                  aria-invalid={!isNameValid && customerName.length > 0}
                 />
               </div>
 
@@ -326,7 +352,11 @@ function Menu() {
                   type="tel"
                   placeholder="98XXXXXXXX"
                   value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  onChange={handlePhoneChange}
+                  maxLength={10}
+                  inputMode="numeric"
+                  pattern="\d{10}"
+                  aria-invalid={!isPhoneValid && customerPhone.length > 0}
                 />
               </div>
 
@@ -344,13 +374,15 @@ function Menu() {
             </div>
 
             {orderError && <p className="modal-error">{orderError}</p>}
+            {!isNameValid && customerName.length > 0 && <p className="modal-error">Name is required.</p>}
+            {!isPhoneValid && customerPhone.length > 0 && <p className="modal-error">Enter a valid 10-digit phone number.</p>}
             
             <div className="modal-actions">
               <button className="modal-cancel" onClick={() => setShowModal(false)}>
                 Cancel
               </button>
-              <button className="modal-order" onClick={handlePlaceOrder}>
-                Confirm Order
+              <button className="modal-order" onClick={handlePlaceOrder} disabled={!canConfirmOrder || isSubmittingOrder}>
+                {isSubmittingOrder ? 'Sending Order...' : 'Confirm Order'}
               </button>
             </div>
           </div>
@@ -358,7 +390,7 @@ function Menu() {
       )}
 
       <div className="offer-banner">
-        <p><FiHeart /> Homedelivery Within Our Area is availiable.<FiHeart /></p>
+        <p><FiHeart /> Home delivery within our area is available. <FiHeart /></p>
       </div>
     </section>
   );

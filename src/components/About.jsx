@@ -7,15 +7,15 @@ function About() {
     <section id="about" className="about-section">
       <div className="about-container">
         <div className="about-header">
-          <span className="about-tag">🍽️ Our Story</span>
-          <h2>From Out Heart to Your Plate</h2>
+          <span className="about-tag"> Our Story</span>
+          <h2>From Our Heart to Your Plate</h2>
           <p className="about-subtitle">A culinary journey spanning generations</p>
         </div>
 
         <div className="about-grid">
           <div className="about-text-content">
             <p>
-              Founded in 2015, <strong>Himalayan Flavors</strong> began with a simple dream - 
+              Founded in 2015, <strong>Adhikari Hotel</strong> began with a simple dream - 
               to share the authentic tastes of Nepal with the world. What started as a small 
               family kitchen has grown into a beloved restaurant where every meal tells a story.
             </p>

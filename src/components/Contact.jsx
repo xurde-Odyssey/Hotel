@@ -1,6 +1,7 @@
 // src/components/Contact.jsx
 import React, { useState } from 'react';
 import { FiMapPin, FiPhone, FiClock, FiMail } from 'react-icons/fi';
+import { submitToFormSubmit } from '../utils/formsubmit';
 
 function Contact() {
   const [formData, setFormData] = useState({
@@ -13,6 +14,8 @@ function Contact() {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -21,20 +24,44 @@ function Contact() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Dining preparation request:', formData);
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
-    setFormData({
-      name: '',
-      email: '',
-      phone: '',
-      date: '',
-      time: '',
-      guests: '2',
-      message: ''
-    });
+
+    try {
+      setIsSubmitting(true);
+      setSubmitError('');
+
+      await submitToFormSubmit(
+        {
+          form_type: 'Dining Preparation Request',
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          arrival_date: formData.date,
+          arrival_time: formData.time,
+          guests: formData.guests,
+          preparation_notes: formData.message.trim() || 'No notes provided',
+          _replyto: formData.email.trim()
+        },
+        'New Dining Preparation Request'
+      );
+
+      setSubmitted(true);
+      setTimeout(() => setSubmitted(false), 3000);
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        date: '',
+        time: '',
+        guests: '2',
+        message: ''
+      });
+    } catch (error) {
+      setSubmitError('We could not send your request right now. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -48,12 +75,18 @@ function Contact() {
 
         <div className="contact-grid">
           {/* Contact Form */}
-          <div className="contact-form-wrapper">
-            {submitted && (
-              <div className="success-message">
-                ✅ Thank you! We got your dining preparation request and will call to confirm the timing.
+          {submitted && (
+            <div className="success-message success-message-popup" role="status" aria-live="polite">
+              <div className="success-message-icon">✅</div>
+              <div className="success-message-content">
+                <strong>Request sent successfully</strong>
+                <p>Thank you! We got your dining preparation request and will call to confirm the timing.</p>
               </div>
-            )}
+            </div>
+          )}
+
+          <div className="contact-form-wrapper">
+            {submitError && <div className="modal-error">{submitError}</div>}
             <form onSubmit={handleSubmit} className="contact-form">
               <div className="form-row">
                 <div className="form-group">
@@ -64,7 +97,7 @@ function Contact() {
                     value={formData.name}
                     onChange={handleChange}
                     required
-                    placeholder="John Doe"
+                    placeholder="Unish Niroula"
                   />
                 </div>
                 <div className="form-group">
@@ -75,7 +108,7 @@ function Contact() {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    placeholder="john@example.com"
+                    placeholder="unishniroula@gmail.com"
                   />
                 </div>
               </div>
@@ -152,8 +185,8 @@ function Contact() {
                 />
               </div>
 
-              <button type="submit" className="submit-btn">
-                Send Preparation Request →
+              <button type="submit" className="submit-btn" disabled={isSubmitting}>
+                {isSubmitting ? 'Sending Request...' : 'Send Preparation Request →'}
               </button>
             </form>
           </div>
@@ -162,15 +195,14 @@ function Contact() {
           <div className="contact-info-wrapper">
             <div className="info-card">
               <h3><FiMapPin /> Location</h3>
-              <p>123 Gourmet Street</p>
-              <p>Lazimpat, Kathmandu, Nepal</p>
+              <p>Urlabari , Bargachhi </p>
+              <p>Koshi, Nepal</p>
             </div>
 
             <div className="info-card">
               <h3><FiPhone /> Contact</h3>
-              <p>+977 1-4412345</p>
-              <p>+977 98-12345678</p>
-              <p><FiMail /> info@himalayanflavors.com</p>
+              <p>+977 9761050420</p>
+              <p><FiMail /> adhikarihotelulb@gmail.com</p>
             </div>
 
             <div className="info-card">
